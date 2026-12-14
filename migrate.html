@@ -1,0 +1,36 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Move family from Alex's site</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+</head><body style="font-family:sans-serif;padding:20px;max-width:520px">
+<h2>Move family data</h2>
+<p>Copies your family from Alex's friends site into this site, under the same family code.</p>
+<label>Family code<br><input id="code" type="password" autocomplete="off" style="font-size:18px;width:100%"></label>
+<p><button id="go" style="font-size:18px;padding:8px 16px">Copy family</button></p>
+<p id="out" style="font-size:16px"></p>
+<script>
+const SRC = {apiKey:"AIzaSyAiVqsHb1IvnAbYP4uE--9f-bFWl1ScweE",authDomain:"family-home-page.firebaseapp.com",projectId:"family-home-page",storageBucket:"family-home-page.firebasestorage.app",messagingSenderId:"91303889241",appId:"1:91303889241:web:666bfbc65e54370ea3a448"};
+const DST = {apiKey:"AIzaSyBTIZHFWpM4yQjvlDEXtiAlEDQ2kZ76AGY",authDomain:"elbogen-family-home.firebaseapp.com",projectId:"elbogen-family-home",storageBucket:"elbogen-family-home.firebasestorage.app",messagingSenderId:"975298959171",appId:"1:975298959171:web:e1f22b169f3e072c4981f6"};
+const FIELDS = ['recipes','mealPlan','staples','children','checkedItems','cuisines','usageHistory','doordash','consequences','groceryExtras','blogs','factHistory','settings'];
+const out = document.getElementById('out');
+document.getElementById('go').onclick = async () => {
+  const code = document.getElementById('code').value.trim().toUpperCase();
+  if (code.length < 4) { out.textContent = 'Enter the family code.'; return; }
+  out.textContent = 'Working...';
+  try {
+    const s = firebase.initializeApp(SRC, 'src'), d = firebase.initializeApp(DST, 'dst');
+    await s.auth().signInAnonymously(); await d.auth().signInAnonymously();
+    const doc = await s.firestore().collection('friendFamilies').doc(code).get();
+    if (!doc.exists) { out.textContent = 'MOVE FAILED: no family with that code on Alex\'s site.'; return; }
+    const r = doc.data(), b = {};
+    FIELDS.forEach(f => { if (r[f] !== undefined) b[f] = r[f]; });
+    if (b.settings) delete b.settings.aiWorkerUrl;
+    b.updatedAt = firebase.firestore.FieldValue.serverTimestamp();
+    await d.firestore().collection('families').doc(code).set(b);
+    out.textContent = 'MOVE OK: ' + (b.recipes || []).length + ' recipes copied. Now open the main page and Join with the same code.';
+  } catch (e) { out.textContent = 'MOVE FAILED: ' + e; }
+};
+</script>
+</body></html>
