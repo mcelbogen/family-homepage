@@ -1,6 +1,6 @@
 {
-  "name": "Gould Kitchen",
-  "short_name": "Kitchen",
+  "name": "Elbogen Kitchen",
+  "short_name": "Elbogen Kitchen",
   "description": "Kitchen display: tonight's dinner, calendar, weather and cook mode",
   "start_url": "./kitchen.html",
   "display": "standalone",
