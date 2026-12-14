@@ -5,7 +5,14 @@ window.APP_CONFIG = {
   allowNewFamilies: true,
   storagePrefix: '',
   familiesCollection: 'families',
-  // firebase: { apiKey: '...', authDomain: '...', projectId: '...', storageBucket: '...', messagingSenderId: '...', appId: '...' },
+  firebase: {
+    apiKey: "AIzaSyBTIZHFWpM4yQjvlDEXtiAlEDQ2kZ76AGY",
+    authDomain: "elbogen-family-home.firebaseapp.com",
+    projectId: "elbogen-family-home",
+    storageBucket: "elbogen-family-home.firebasestorage.app",
+    messagingSenderId: "975298959171",
+    appId: "1:975298959171:web:e1f22b169f3e072c4981f6"
+  },
   googleClientId: '',
   sonosClientId: '',
   connectWorkerUrl: '',
@@ -13,8 +20,6 @@ window.APP_CONFIG = {
   ovenWorkerUrl: '',
   defaultPhilosophy: ''
 };
-
-
 
 
 
