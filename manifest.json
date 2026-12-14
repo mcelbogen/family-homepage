@@ -1,6 +1,6 @@
 {
-  "name": "Gould Family Homepage",
-  "short_name": "Gould Home",
+  "name": "Elbogen Family Homepage",
+  "short_name": "Elbogen Home",
   "description": "Family homepage with dinner planning, grocery lists, and more",
   "start_url": "./index.html",
   "display": "standalone",
