@@ -28,7 +28,27 @@
 "#fridgeMode .fm-lay-grocery .fm-grocery-recent:empty, #fridgeMode .fm-lay-grocery .fm-grocery-recent:has(.fm-hint) { display: none; }",
 "#fridgeMode .fm-lay-week { grid-row: 2; grid-column: 1; }",
 "#fridgeMode .fm-dw-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }",
-"#fridgeMode .fm-dw-day { background: var(--bg); border-radius: 12px; padding: 7px 12px 8px; min-width: 0; }",
+"#fridgeMode .fm-dw-day { background: #f5ebe2; border: 1px solid #ecdccd; border-radius: 12px; padding: 7px 12px 8px; min-width: 0; }",
+"#fridgeMode .fm-dw-tap { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s ease, background .12s ease; }",
+"#fridgeMode .fm-dw-tap:active { transform: scale(.97); background: #f0dfd1; }",
+"#fridgeMode .fm-dw-tag { font-size: 12px; font-weight: 600; color: var(--accent); margin-top: 3px; }",
+"#fmRecipePop { display: none; position: fixed; inset: 0; z-index: 2700; background: rgba(40,30,20,.35); align-items: center; justify-content: center; padding: 30px; }",
+"#fmRecipePop.open { display: flex; }",
+"#fmRecipePop .rp-card { background: var(--bg); border-radius: 22px; width: min(760px, 100%); max-height: 100%; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,.25); overflow: hidden; }",
+"#fmRecipePop .rp-head { display: flex; align-items: flex-start; gap: 16px; padding: 22px 26px 14px; border-bottom: 1px solid var(--glass-border); }",
+"#fmRecipePop .rp-day { font-size: 13px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); }",
+"#fmRecipePop .rp-name { font-family: var(--serif); font-size: 30px; font-weight: 600; line-height: 1.15; margin-top: 4px; }",
+"#fmRecipePop .rp-meta { font-size: 15px; color: var(--text-secondary); margin-top: 6px; }",
+"#fmRecipePop .rp-x { margin-left: auto; background: none; border: none; font-size: 30px; line-height: 1; color: var(--text-secondary); padding: 4px 8px; }",
+"#fmRecipePop .rp-body { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px 26px; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.4fr); gap: 24px; }",
+"#fmRecipePop h5 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-secondary); margin: 0 0 8px; }",
+"#fmRecipePop ul { margin: 0; padding-left: 18px; font-size: 16px; line-height: 1.5; }",
+"#fmRecipePop ol { margin: 0; padding-left: 20px; font-size: 16px; line-height: 1.5; }",
+"#fmRecipePop li { margin-bottom: 6px; }",
+"#fmRecipePop .rp-foot { display: flex; gap: 12px; justify-content: flex-end; padding: 14px 26px 20px; border-top: 1px solid var(--glass-border); }",
+"#fmRecipePop .rp-cook { background: var(--accent); color: #fff; border: none; border-radius: 999px; padding: 13px 24px; font-size: 17px; font-weight: 600; }",
+"#fmRecipePop .rp-close { background: none; border: 1px solid var(--glass-border); border-radius: 999px; padding: 13px 22px; font-size: 16px; font-weight: 600; color: var(--text-secondary); }",
+"@media (max-width: 700px) { #fmRecipePop .rp-body { grid-template-columns: 1fr; } }",
 "#fridgeMode .fm-dw-name { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: var(--text-secondary); }",
 "#fridgeMode .fm-dw-dish { font-family: var(--serif); font-size: 16px; font-weight: 600; line-height: 1.2; margin-top: 4px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }",
 "#fridgeMode .fm-dw-none { color: var(--text-secondary); font-weight: 400; }",
@@ -58,14 +78,50 @@ function elbogenDinnersWeekHtml() {
     const dayMeals = (data.mealPlan && data.mealPlan[k]) || [];
     const rec = dayMeals.length ? data.recipes.find(r => r.id === dayMeals[0].recipeId) : null;
     const dd = ((data.doordash || { orders: [] }).orders || []).find(o => o.date === k);
-    const dish = dd
-      ? (dd.mode === 'eatingout' ? '🍽️ ' : '🛵 ') + (dd.restaurant || (dd.mode === 'eatingout' ? 'Eating out' : 'DoorDash'))
-      : (rec ? rec.name : '');
-    html += `<div class="fm-dw-day"><div class="fm-dw-name">${DAYS[d.getDay()]}</div>
-      <div class="fm-dw-dish">${dish ? esc(dish) : '<span class="fm-dw-none">—</span>'}</div></div>`;
+    let dish = '', tag = '', tap = '';
+    if (dd) {
+      dish = dd.restaurant || (dd.mode === 'eatingout' ? 'Eating out' : 'DoorDash');
+      tag = dd.mode === 'eatingout' ? '🍽️ Eating out' : '🛵 DoorDash';
+    } else if (rec) {
+      dish = rec.name;
+      tap = ` fm-dw-tap" onclick="elbogenShowMeal('${rec.id}','${k}')`;
+    }
+    html += `<div class="fm-dw-day${tap}"><div class="fm-dw-name">${DAYS[d.getDay()]}</div>
+      <div class="fm-dw-dish">${dish ? esc(dish) : '<span class="fm-dw-none">—</span>'}</div>${tag ? '<div class="fm-dw-tag">' + tag + '</div>' : ''}</div>`;
   }
   return html;
 }
+
+function elbogenShowMeal(id, k) {
+  const r = (data.recipes || []).find(x => x.id === id); if (!r) return;
+  let pop = document.getElementById('fmRecipePop');
+  if (!pop) {
+    pop = document.createElement('div'); pop.id = 'fmRecipePop';
+    pop.addEventListener('click', e => { if (e.target === pop) elbogenCloseMeal(); });
+    document.body.appendChild(pop);
+  }
+  const d = new Date(k + 'T12:00:00');
+  const dayLabel = d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+  let mins = 0; try { mins = estimateCookMinutes(r) || 0; } catch (e) {}
+  const meta = [r.cuisine ? esc(r.cuisine) : '', mins ? '⏱ ' + mins + ' min' : '', r.servings ? 'Serves ' + esc(r.servings) : ''].filter(Boolean).join(' · ');
+  const ings = (r.ingredients || []).map(i => `<li>${esc((i.quantity ? i.quantity + ' ' : '') + (i.name || ''))}</li>`).join('');
+  let steps = [];
+  if ((r.notes || "").trim()) { try { steps = parseCookSteps(r) || []; } catch (e) {} }
+  if (!steps.length && r.notes) steps = String(r.notes).split(/\n+/).filter(s => s.trim());
+  const stepsHtml = steps.map(s => `<li>${esc(String(s).replace(/^\s*\d+[.)]\s*/, ''))}</li>`).join('');
+  pop.innerHTML = `<div class="rp-card">
+    <div class="rp-head"><div><div class="rp-day">${esc(dayLabel)}</div><div class="rp-name">${esc(r.name)}</div>${meta ? '<div class="rp-meta">' + meta + '</div>' : ''}</div>
+      <button class="rp-x" onclick="elbogenCloseMeal()" aria-label="Close">&times;</button></div>
+    <div class="rp-body">
+      <div><h5>Ingredients</h5>${ings ? '<ul>' + ings + '</ul>' : '<div class="rp-meta">No ingredients saved</div>'}</div>
+      <div><h5>Steps</h5>${stepsHtml ? '<ol>' + stepsHtml + '</ol>' : '<div class="rp-meta">No steps saved yet</div>'}</div>
+    </div>
+    <div class="rp-foot"><button class="rp-close" onclick="elbogenCloseMeal()">Close</button>
+      <button class="rp-cook" onclick="elbogenCloseMeal();openCookMode('${r.id}')">👨‍🍳 Start cooking</button></div>
+  </div>`;
+  pop.classList.add('open');
+}
+function elbogenCloseMeal() { const p = document.getElementById('fmRecipePop'); if (p) p.classList.remove('open'); }
 
 function elbogenKitchenLayout() {
   const fm = document.getElementById('fridgeMode'); if (!fm) return;
