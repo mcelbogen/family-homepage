@@ -11,6 +11,7 @@ const ASSETS = [
   './kitchen-manifest.json',
   './sync-fix.js'
 ];
+
 self.addEventListener('install', event => {
   event.waitUntil(
     // cache: 'reload' skips the browser's HTTP cache so a new version never stores stale files
