@@ -1,6 +1,6 @@
 // The personal and friends sites share one origin's Cache Storage; each keeps its own caches
 const SITE = self.registration && self.registration.scope.endsWith('/friends/') ? 'friends-' : '';
-const CACHE_NAME = SITE + 'meal-planner-v79';
+const CACHE_NAME = SITE + 'meal-planner-v80';
 const ASSETS = [
   './index.html',
   './manifest.json',
@@ -8,7 +8,9 @@ const ASSETS = [
   './config.js',
   './app.js',
   './kitchen.html',
-  './kitchen-manifest.json'
+  './kitchen-manifest.json',
+  './sync-fix.js'
+
 ];
 
 self.addEventListener('install', event => {
