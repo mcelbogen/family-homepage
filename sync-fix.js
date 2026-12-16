@@ -5,6 +5,7 @@
 // 2) A device that was saving when an update arrived could miss that update and
 //    keep showing (and later re-saving) an old copy. Now it re-reads after saving.
 // 3) A failed save no longer overwrites the whole family with this device's copy.
+// 4) Recipes merge one by one too (see mergeRecipes).
 (function () {
   if (typeof saveToFirebase !== 'function') return;
   let _missedRemote = false;
@@ -53,10 +54,12 @@
     const docRef = db.collection(FAMILIES).doc(familyCode);
     const FV = firebase.firestore.FieldValue, FP = firebase.firestore.FieldPath;
     const args = [];
+    let recipesChanged = false;
     SYNC_FIELDS.forEach(f => {
       const val = _syncFieldValue(f);
       const str = JSON.stringify(val);
       if (_lastSynced[f] === str) return;
+      if (f === 'recipes' && _lastSynced[f]) { recipesChanged = true; return; }
       if (f === 'mealPlan' && _lastSynced[f]) {
         // Only the days that changed on this device
         let prev = {}; try { prev = JSON.parse(_lastSynced[f]) || {}; } catch (e) {}
@@ -69,7 +72,17 @@
         args.push(f, val);
       }
     });
-    if (!args.length) return;
+    if (recipesChanged) {
+      // 4) Recipes: merge only the recipes this device added, edited, or deleted into
+      //    the latest server list, so an older copy on another device can't wipe them.
+      try { await mergeRecipes(docRef, FV); }
+      catch (e) {
+        console.log('Recipe save failed:', e);
+        if (!_saveFailToasted) { _saveFailToasted = true; toast("Couldn't save to the family database. Changes are kept on this device."); }
+        return;
+      }
+    }
+    if (!args.length) { _lastSynced.recipes = JSON.stringify(_syncFieldValue('recipes')); return; }
     args.push('updatedAt', FV.serverTimestamp());
     try {
       await docRef.update(...args);
@@ -89,6 +102,25 @@
     }
     SYNC_FIELDS.forEach(f => { _lastSynced[f] = JSON.stringify(_syncFieldValue(f)); });
   };
+
+  async function mergeRecipes(docRef, FV) {
+    let prev = []; try { prev = JSON.parse(_lastSynced.recipes) || []; } catch (e) {}
+    const local = _syncFieldValue('recipes');
+    const prevById = {}; prev.forEach(r => { if (r && r.id) prevById[r.id] = JSON.stringify(r); });
+    const localIds = new Set(local.filter(r => r && r.id).map(r => r.id));
+    const changed = local.filter(r => r && r.id && prevById[r.id] !== JSON.stringify(r));
+    const deleted = new Set(Object.keys(prevById).filter(id => !localIds.has(id)));
+    if (!changed.length && !deleted.size) return;
+    await db.runTransaction(async tx => {
+      const snap = await tx.get(docRef);
+      const server = (snap.exists && Array.isArray(snap.data().recipes)) ? snap.data().recipes : [];
+      const byId = {}; changed.forEach(r => { byId[r.id] = r; });
+      const merged = server.filter(r => !(r && deleted.has(r.id))).map(r => (r && byId[r.id]) ? byId[r.id] : r);
+      const have = new Set(merged.map(r => r && r.id));
+      changed.forEach(r => { if (!have.has(r.id)) merged.push(r); });
+      tx.update(docRef, { recipes: merged, updatedAt: FV.serverTimestamp() });
+    });
+  }
 
   persist = function () {
     persistLocal();
